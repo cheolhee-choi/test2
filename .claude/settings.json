@@ -85,8 +85,6 @@
       "Bash(*manage.py runserver*)",
       "PowerShell(*manage.py runserver*)",
 
-      "Bash(git commit*)",
-      "PowerShell(git commit*)",
       "Bash(git tag *)",
       "PowerShell(git tag *)",
       "Bash(git push*)",
