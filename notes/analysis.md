@@ -143,6 +143,12 @@ PyPI가 밝힌 요구 범위다. 이 표가 `requirements/base.txt`의 새 줄�
 - 실제 DB(`django_migrations` 185행, wagtailcore는 `0066`까지 적용)를 8.1의 마이그레이션으로 올린다. `GroupPagePermission`은 `0086`이 옮긴다(8.1.1 wheel에서 확인). 검색어 기록만 옮겨지지 않는다(PR6).
 - API는 `api.py`의 import 경로(`wagtail.api.v2.views` · `router` · `images.api.v2.views` · `documents.api.v2.views`)가 8.1.1 wheel에 모두 있다. 응답의 키와 값이 그대로인지는 measure 해시와 K35–K40이 본다. 새 키가 붙는지는 **추측**이다.
 
+### V5 — 원본에 이미 빠진 마이그레이션이 있다 (기능 고정 단계에서 찾음)
+
+- 원본(`.venv`)에서 `makemigrations --check --dry-run`이 종료 코드 1을 낸다. 출력은 `Migrations for 'blog': bakerydemo\blog\migrations\0…`다(`check.py`의 V5 줄).
+- 즉 올리기 전부터 `blog` 앱의 모델과 마이그레이션이 어긋나 있다. 판 올리기에서 V5를 통과하려면, 새 판에서 `makemigrations`로 마이그레이션을 더하고 그 내용(필드 변경만인지)을 읽어 확인해야 한다.
+- 무엇이 어긋났는지는 아직 읽지 않았다 — **추측**: StreamField 쪽 정의 차이로 본다. 고칠 때 `makemigrations --dry-run -v 3`으로 확인한다.
+
 ## 2. 순서 제안 (fix-issue가 계획으로 받는다)
 
 1. 설치: `.venv312` → `requirements/base.txt` 새 판 → `pip check`(V4)

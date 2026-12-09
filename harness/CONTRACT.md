@@ -35,8 +35,9 @@
 - 테스트 데이터는 원본과 같은 예제 데이터다. `bakerydemo/base/fixtures/bakerydemo.json`을 테스트 DB에 넣는다. 데이터를 받아 오는 길은 `load_initial_data`와 같다.
 - 시각에 따라 바뀌는 값(K20)은 시각을 고정한다.
 - 「원본이 낸 값」은 2026-12-09에 원본 서버에서 직접 확인한 값이다. 근거는 `notes/keep.md`에 있다.
-  - K28–K30(문의 보내기)은 아직 보내 보지 않았다. 실제 DB를 바꾸지 않으려고 보내지 않았으므로, 지금 값은 코드와 DB에서 읽은 **추측**이다.
-  - 그래서 「기능 고정」 단계에서 원본(`.venv`)으로 테스트 DB에 보내 본 출력으로 확정한다.
+  - K28–K30(문의 보내기)은 실제 DB를 바꾸지 않으려고 원본 서버에는 보내지 않았다. 「기능 고정」 단계에서 원본(`.venv`)으로 테스트 DB에 보내 표의 값을 확정했다(2026-12-09, 테스트 통과).
+  - K20만 구현 이름에 기댄다: 시각을 바꿀 다른 길이 없어 `bakerydemo.locations.models.datetime`을 바꿔 끼운다. 올리며 이 줄이 바뀌면 K20이 실패하고, 그때 사람이 정한다.
+  - K15의 「한 쪽에 12개까지」는 예제 데이터가 11개라 확인하지 못한다. 순서와 쪽 넘김 글만 본다.
 
 | 번호 | 지킬 기능 (사람이 읽는 이름) | 테스트 데이터 | 원본이 낸 값 (기대값) |
 |---|---|---|---|
@@ -72,7 +73,7 @@
 | K30 | 필수 칸이 비면 감사 화면이 뜨지 않는다 | Body를 비운 POST | 감사 화면 대신 문의 화면, 문의 기록 증가 0 |
 | K31 | 갤러리에 그림 11장과 설명이 보인다 | 예제 데이터 | Breads 1 … Breads 6, Yeast, Bedouins, Ølandshvedebrød, Soda Bread, Sandwich Bread |
 | K32 | 소개 화면이 열린다 | 예제 데이터 | `/about/` 200, 제목 「About」 |
-| K33 | 없는 주소는 404 화면이다 | `/no-such-page/` | 404, 「Page not found (404)」 |
+| K33 | 없는 주소는 404 화면이다 | `/no-such-page/` | 404, 「Page not found」 · 「Sorry, this page could not be found.」, 사이트 꼴(아래쪽 글) 그대로. 테스트는 `DEBUG=False`로 돈다(「Page not found (404)」는 `DEBUG=True`의 Django 디버그 화면) |
 | K34 | 사이트맵이 열린다 | 예제 데이터 | `/sitemap.xml` 200, 공개 페이지 주소 30개 |
 | K35 | API 페이지 목록의 수와 꼴 | 예제 데이터 | `/api/v2/pages/` 200, 최상위 키 `meta` · `items`, `total_count` 30 |
 | K36 | API 목록 항목의 키 | 예제 데이터 | 항목 키 `id` · `meta` · `title`, meta 키 `type` · `detail_url` · `html_url` · `slug` · `first_published_at` · `locale` |
@@ -113,21 +114,27 @@
 
 | 바꿀 코드 (파일) | 영향을 받는 기능 | 근거 (gap 줄) | 실행하는 테스트 |
 |---|---|---|---|
-| `requirements/base.txt` | 전부 (설치) | P1 · P2 · P3 · P5 · P6 | V1–V5 |
-| 앱 코드 · 마이그레이션의 `wagtail.core` · `edit_handlers` · 패널 | 전부 (불러오기) | C1 · C2 · C3 · S3 | V5 · V6 · K1–K42 |
-| `settings/base.py` · `wagtailfontawesome` 처리 · `templates/includes/head.html` | 아래쪽 · 경로 아이콘 (K7 · K8) | P4 · T1 | K7 · K8 (아이콘 모양은 사람이 본다) |
-| `base/wagtail_hooks.py` (modeladmin) | 전부 (불러오기) · 관리 화면 메뉴(범위 밖) | C4 | V5 · V6 · K1 |
+| `requirements/base.txt` | 전부 (설치) | P1 · P2 · P3 · P5 · P6 | V1–V4 (`test_v1`–`test_v4`), 설치가 깨지면 K 전부 |
+| 앱 코드 · 마이그레이션의 `wagtail.core` · `edit_handlers` · 패널 | 전부 (불러오기) | C1 · C2 · C3 · S3 | V5 · V6, K1–K42 전부(모든 화면을 연다) |
+| `settings/base.py` · `wagtailfontawesome` 처리 · `templates/includes/head.html` | 아래쪽 · 경로 아이콘 (K7 · K8) | P4 · T1 | K7(세 화면의 아래쪽 글 · 링크) · K8 · K4(같은 `head`의 스크립트). 아이콘 모양은 사람이 본다 |
+| `base/wagtail_hooks.py` (modeladmin) | 전부 (불러오기) · 관리 화면 메뉴(범위 밖) | C4 | V5 · V6 · K1–K42(훅 파일을 못 불러오면 모든 화면이 깨진다) |
 | `search/views.py` (`Query`) · `settings/base.py`의 `INDEX` | 검색 (K23–K26) | C5 · S2 · D5 | K23 · K24 · K25 · K26 |
-| `settings/base.py`의 `USE_L10N` | 날짜 · 시간 표시 꼴 (K9 · K10 · K14 · K19) | S1 | K9 · K10 · K14 · K19 |
-| `base/fixtures/bakerydemo.json`의 `wagtailsearch.query` · `wagtailcore.page` 필드 | 테스트 데이터 넣기 · `load_initial_data` (K1–K42 전부의 전제) | D6 | 모든 K (테스트 DB를 못 만들면 전부 실패) |
-| 실제 DB 마이그레이션 | 데이터 (K41) · API (K35–K40) | D1 · D2 · D3 · D4 | measure 비교 · K35–K41 |
+| `settings/base.py`의 `USE_L10N` | 날짜 · 시간 표시 꼴 (K9 · K10 · K14 · K19) | S1 | K9 · K10 · K14 · K19 · K42(본문 화면의 날짜 · 시간) |
+| `base/fixtures/bakerydemo.json`의 `wagtailsearch.query` · `wagtailcore.grouppagepermission`(`permission_type`) | 테스트 데이터 넣기 · `load_initial_data` (K1–K42 전부의 전제) | D6 · `notes/analysis.md` PR13 | K41(수) · 모든 K(테스트 DB를 못 만들면 전부 실패) |
+| 실제 DB 마이그레이션 (검색어 기록 11행 · 일별 기록 12행은 옮겨지지 않고 지워진다 — `notes/analysis.md` PR6) | 데이터 (K41) · API (K35–K40) | D1 · D2 · D3 · D4 | measure 비교(실제 DB) · K35–K41(테스트 DB) |
 
 ## 비교표 — 원본이 낸 값과 올린 뒤의 값 (검사 출력에서 옮긴다)
 
 | 번호 | 원본(`.venv`) | 올린 뒤(`.venv312`) | 같나 | 뜻 |
 |---|---|---|---|---|
-| K1–K42 | (「기능 고정」 끝에 채운다) | (「한 번에 올리기」 끝에 채운다) | | |
-| V1–V6 | 실패가 정상 | | | |
+| K1–K42 | `[회귀 테스트] 42개 중 42개 통과` (2026-12-09) | (「한 번에 올리기」 끝에 채운다) | | 표의 기대값이 원본에서 모두 나온다 |
+| 뮤테이션 | `=> 17개 중 17개 잡았다` | | | 일부러 넣은 버그 17개를 테스트가 모두 잡는다 |
+| V1 | Python 3.10.22 | | | 실패가 정상 |
+| V2 | Django 4.0.10 | | | 실패가 정상 |
+| V3 | Wagtail 2.16.3 | | | 실패가 정상 |
+| V4 | 종료 코드 1(`.venv`에 pip이 없다) | | | 실패가 정상 |
+| V5 | `makemigrations --check` 종료 코드 1 — 원본에 이미 `blog` 앱의 빠진 마이그레이션이 있다 | | | 올릴 때 마이그레이션을 더해야 한다 |
+| V6 | 84줄 | | | 실패가 정상 |
 | 측정 | `harness/results/measure-before.json` | `harness/results/measure-after.json` | | |
 
 ## 테스트 작성 규칙
